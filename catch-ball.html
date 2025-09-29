@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>キャッチボールゲーム</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #87CEEB 0%, #98FB98 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        
+        .game-container {
+            position: relative;
+            width: 800px;
+            height: 500px;
+            background: linear-gradient(to bottom, #87CEEB 0%, #90EE90 70%, #228B22 100%);
+            border: 4px solid #654321;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            cursor: crosshair;
+        }
+        
+        .score {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            z-index: 20;
+        }
+        
+        .player {
+            position: absolute;
+            width: 50px;
+            height: 100px;
+            bottom: 50px;
+        }
+        
+        .player1 {
+            left: 50px;
+        }
+        
+        .player2 {
+            right: 50px;
+            transform: scaleX(-1);
+        }
+        
+        /* 頭 */
+        .head {
+            position: absolute;
+            width: 36px;
+            height: 36px;
+            background: #FDBCB4;
+            border-radius: 50%;
+            border: 2px solid #D4A574;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        /* 髪 */
+        .head::before {
+            content: '';
+            position: absolute;
+            width: 38px;
+            height: 20px;
+            background: #654321;
+            border-radius: 50% 50% 0 0;
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        .player2 .head::before {
+            background: #8B4513;
+        }
+        
+        /* 目 */
+        .eyes {
+            position: absolute;
+            top: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 24px;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .eye {
+            width: 5px;
+            height: 5px;
+            background: #000;
+            border-radius: 50%;
+        }
+        
+        /* 口 */
+        .smile {
+            position: absolute;
+            width: 10px;
+            height: 5px;
+            border: 2px solid #000;
+            border-top: none;
+            border-radius: 0 0 10px 10px;
+            top: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        /* 体 */
+        .body {
+            position: absolute;
+            width: 42px;
+            height: 45px;
+            background: linear-gradient(180deg, #FF4444, #DD3333);
+            border-radius: 8px 8px 10px 10px;
+            top: 34px;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 2px solid #CC2222;
+        }
+        
+        .player2 .body {
+            background: linear-gradient(180deg, #4ECDC4, #3DB8B8);
+            border-color: #2CA9A9;
+        }
+        
+        /* 腕 */
+        .arm-left {
+            position: absolute;
+            width: 10px;
+            height: 35px;
+            background: #FDBCB4;
+            border-radius: 5px;
+            border: 1px solid #D4A574;
+            top: 36px;
+            left: 2px;
+            transform-origin: top center;
+            transform: rotate(-30deg);
+        }
+        
+        .arm-right {
+            position: absolute;
+            width: 10px;
+            height: 35px;
+            background: #FDBCB4;
+            border-radius: 5px;
+            border: 1px solid #D4A574;
+            top: 36px;
+            right: 2px;
+            transform-origin: top center;
+            transform: rotate(30deg);
+        }
+        
+        /* グローブ（左手） */
+        .glove {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: radial-gradient(circle, #A0522D, #8B4513);
+            border-radius: 50%;
+            border: 2px solid #654321;
+            bottom: -4px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        .glove::after {
+            content: '';
+            width: 12px;
+            height: 12px;
+            background: #D2691E;
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        
+        /* 手（右手） */
+        .hand {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            background: #FDBCB4;
+            border-radius: 50%;
+            border: 1px solid #D4A574;
+            bottom: -4px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        /* 脚 */
+        .legs {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            height: 20px;
+        }
+        
+        .leg {
+            position: absolute;
+            width: 12px;
+            height: 18px;
+            background: #2C3E50;
+            border-radius: 0 0 6px 6px;
+            bottom: 0;
+        }
+        
+        .leg-left {
+            left: 10px;
+        }
+        
+        .leg-right {
+            right: 10px;
+        }
+        
+        /* ボールを持っている */
+        .has-ball .hand::before {
+            content: '⚾';
+            position: absolute;
+            font-size: 16px;
+            top: -18px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        /* キャッチモーション */
+        .catching .arm-left {
+            animation: catchMotion 0.3s ease-out;
+        }
+        
+        @keyframes catchMotion {
+            0% { transform: rotate(-30deg); }
+            50% { transform: rotate(-60deg) translateY(-5px); }
+            100% { transform: rotate(-45deg); }
+        }
+        
+        /* 投球モーション */
+        .throwing .arm-right {
+            animation: throwMotion 0.5s ease-in-out;
+        }
+        
+        @keyframes throwMotion {
+            0% { transform: rotate(30deg); }
+            30% { transform: rotate(-120deg) translateY(-15px); }
+            70% { transform: rotate(-60deg); }
+            100% { transform: rotate(30deg); }
+        }
+        
+        .ball {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: radial-gradient(circle at 30% 30%, white, #FF0000);
+            border-radius: 50%;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            transition: all 0.1s ease;
+            z-index: 10;
+        }
+        
+        .ball::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 20px;
+            height: 2px;
+            background: white;
+            border-radius: 1px;
+        }
+        
+        .ball::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(90deg);
+            width: 20px;
+            height: 2px;
+            background: white;
+            border-radius: 1px;
+        }
+        
+        .power-meter {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 15px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 10px;
+            border: 2px solid white;
+            display: none;
+            z-index: 20;
+        }
+        
+        .power-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00FF00, #FFFF00, #FF0000);
+            border-radius: 8px;
+            transition: width 0.1s ease;
+        }
+        
+        .instructions {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #333;
+            font-size: 16px;
+            background: rgba(255,255,255,0.9);
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        .catch-effect {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border: 3px solid #FFD700;
+            border-radius: 50%;
+            animation: catchRing 0.5s ease-out;
+            pointer-events: none;
+        }
+        
+        @keyframes catchRing {
+            0% { transform: scale(0.5); opacity: 1; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+        
+        .clouds {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        
+        .cloud {
+            position: absolute;
+            background: white;
+            border-radius: 50px;
+            opacity: 0.8;
+            animation: float 20s infinite linear;
+        }
+        
+        .cloud:nth-child(1) {
+            width: 80px;
+            height: 40px;
+            top: 10%;
+            left: -100px;
+            animation-delay: 0s;
+        }
+        
+        .cloud:nth-child(2) {
+            width: 100px;
+            height: 50px;
+            top: 20%;
+            left: -120px;
+            animation-delay: -10s;
+        }
+        
+        @keyframes float {
+            from { transform: translateX(-100px); }
+            to { transform: translateX(900px); }
+        }
+        
+        .footer {
+            margin-top: 20px;
+            text-align: center;
+        }
+        
+        .share-button {
+            padding: 12px 28px;
+            background: #1DA1F2;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(29, 161, 242, 0.4);
+            transition: all 0.3s ease;
+        }
+        
+        .share-button:hover {
+            background: #1a8cd8;
+            transform: translateY(-2px);
+        }
+        
+        @media (max-width: 850px) {
+            .game-container {
+                width: 95vw;
+                max-width: 600px;
+            }
+            
+            .instructions {
+                font-size: 14px;
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="instructions">
+        <h2>🎯 キャッチボールゲーム 🎯</h2>
+        <p>クリック（またはタップ）してボールを投げよう！相手にキャッチしてもらおう！</p>
+        <p>長押しすると投球パワーが上がります</p>
+    </div>
+    
+    <div class="game-container" id="gameArea">
+        <div class="clouds">
+            <div class="cloud"></div>
+            <div class="cloud"></div>
+        </div>
+        
+        <div class="score">
+            成功: <span id="successCount">0</span> 回 | 投球: <span id="totalThrows">0</span> 回
+        </div>
+        
+        <div class="player player1" id="player1">
+            <div class="head">
+                <div class="eyes">
+                    <div class="eye"></div>
+                    <div class="eye"></div>
+                </div>
+                <div class="smile"></div>
+            </div>
+            <div class="body"></div>
+            <div class="arm arm-left">
+                <div class="glove"></div>
+            </div>
+            <div class="arm arm-right">
+                <div class="hand"></div>
+            </div>
+            <div class="legs">
+                <div class="leg leg-left"></div>
+                <div class="leg leg-right"></div>
+            </div>
+        </div>
+        <div class="player player2" id="player2">
+            <div class="head">
+                <div class="eyes">
+                    <div class="eye"></div>
+                    <div class="eye"></div>
+                </div>
+                <div class="smile"></div>
+            </div>
+            <div class="body"></div>
+            <div class="arm arm-left">
+                <div class="glove"></div>
+            </div>
+            <div class="arm arm-right">
+                <div class="hand"></div>
+            </div>
+            <div class="legs">
+                <div class="leg leg-left"></div>
+                <div class="leg leg-right"></div>
+            </div>
+        </div>
+        
+        <div class="ball" id="ball"></div>
+        
+        <div class="power-meter" id="powerMeter">
+            <div class="power-fill" id="powerFill"></div>
+        </div>
+    </div>
+    
+    <div class="footer">
+        <p style="color: white; margin-top: 10px; text-shadow: 2px 2px 4px rgba(0,0,0,0.3);">
+            最高記録: <span id="bestScore">0</span> 回連続成功 🏆
+        </p>
+    </div>
+
+    <script>
+        class CatchballGame {
+            constructor() {
+                this.gameArea = document.getElementById('gameArea');
+                this.ball = document.getElementById('ball');
+                this.player1 = document.getElementById('player1');
+                this.player2 = document.getElementById('player2');
+                this.powerMeter = document.getElementById('powerMeter');
+                this.powerFill = document.getElementById('powerFill');
+                this.successCount = document.getElementById('successCount');
+                this.totalThrows = document.getElementById('totalThrows');
+                this.bestScore = document.getElementById('bestScore');
+                
+                this.ballPosition = { x: 100, y: 380 };
+                this.ballVelocity = { x: 0, y: 0 };
+                this.gravity = 0.8;
+                this.isThrown = false;
+                this.currentPlayer = 1;
+                this.power = 0;
+                this.throwPower = 0;
+                this.charging = false;
+                this.chargeInterval = null;
+                
+                this.stats = {
+                    successful: 0,
+                    total: 0,
+                    consecutive: 0,
+                    best: parseInt(localStorage.getItem('catchballBest') || '0')
+                };
+                
+                this.bestScore.textContent = this.stats.best;
+                
+                this.init();
+            }
+            
+            init() {
+                this.resetBall();
+                this.setupEventListeners();
+                this.gameLoop();
+            }
+            
+            setupEventListeners() {
+                this.gameArea.addEventListener('mousedown', (e) => this.startCharge(e));
+                this.gameArea.addEventListener('mouseup', (e) => this.throwBall(e));
+                this.gameArea.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    this.startCharge(e);
+                });
+                this.gameArea.addEventListener('touchend', (e) => {
+                    e.preventDefault();
+                    this.throwBall(e);
+                });
+                this.gameArea.addEventListener('mouseleave', () => this.stopCharge());
+                document.addEventListener('mouseup', () => this.stopCharge());
+            }
+            
+            startCharge(e) {
+                if (this.isThrown) return;
+                
+                this.charging = true;
+                this.power = 0;
+                this.powerMeter.style.display = 'block';
+                
+                this.chargeInterval = setInterval(() => {
+                    this.power += 2;
+                    if (this.power > 100) this.power = 100;
+                    this.powerFill.style.width = this.power + '%';
+                }, 50);
+            }
+            
+            stopCharge() {
+                this.charging = false;
+                if (this.chargeInterval) {
+                    clearInterval(this.chargeInterval);
+                    this.chargeInterval = null;
+                }
+                this.powerMeter.style.display = 'none';
+            }
+            
+            throwBall(e) {
+                if (this.isThrown || !this.charging) return;
+                
+                this.stopCharge();
+                
+                const rect = this.gameArea.getBoundingClientRect();
+                const targetX = (e.clientX || e.changedTouches[0].clientX) - rect.left;
+                const targetY = (e.clientY || e.changedTouches[0].clientY) - rect.top;
+                
+                const startX = this.currentPlayer === 1 ? 80 : 720;
+                const startY = this.ballPosition.y;
+                
+                this.throwPower = this.power;
+                
+                // 投球モーション
+                const thrower = this.currentPlayer === 1 ? this.player1 : this.player2;
+                thrower.classList.add('throwing');
+                thrower.classList.remove('has-ball');
+                
+                setTimeout(() => {
+                    const distance = Math.sqrt((targetX - startX) ** 2 + (targetY - startY) ** 2);
+                    
+                    const baseSpeed = 8 + (this.throwPower / 100) * 14;
+                    const dx = (targetX - startX) / distance * baseSpeed;
+                    const dy = (targetY - startY) / distance * baseSpeed - (6 + this.throwPower / 100 * 6);
+                    
+                    this.ballVelocity.x = dx;
+                    this.ballVelocity.y = dy;
+                    this.isThrown = true;
+                    
+                    this.stats.total++;
+                    this.totalThrows.textContent = this.stats.total;
+                }, 150);
+                
+                setTimeout(() => {
+                    thrower.classList.remove('throwing');
+                }, 500);
+                
+                this.power = 0;
+            }
+            
+            updateBall() {
+                if (!this.isThrown) return;
+                
+                this.ballVelocity.y += this.gravity;
+                this.ballPosition.x += this.ballVelocity.x;
+                this.ballPosition.y += this.ballVelocity.y;
+                
+                if (this.ballPosition.y > 380) {
+                    this.ballPosition.y = 380;
+                    const bounceCoef = 0.6 + (this.throwPower / 100) * 0.3;
+                    this.ballVelocity.y *= -bounceCoef;
+                    this.ballVelocity.x *= 0.8;
+                    
+                    if (Math.abs(this.ballVelocity.y) < 2) {
+                        this.ballVelocity.y = 0;
+                    }
+                }
+                
+                if (this.ballPosition.x < 0 || this.ballPosition.x > 770) {
+                    this.ballVelocity.x *= -0.7;
+                    this.ballPosition.x = Math.max(0, Math.min(770, this.ballPosition.x));
+                }
+                
+                this.checkCatch();
+                
+                if (Math.abs(this.ballVelocity.x) < 0.5 && Math.abs(this.ballVelocity.y) < 0.5 && this.ballPosition.y >= 380) {
+                    this.stats.consecutive = 0;
+                    setTimeout(() => this.resetBall(), 1000);
+                }
+            }
+            
+            checkCatch() {
+                // グローブの正確な位置を計算
+                const glovePos = this.getGlovePosition(this.currentPlayer === 1 ? 2 : 1);
+                
+                const ballCenter = { 
+                    x: this.ballPosition.x + 15,
+                    y: this.ballPosition.y + 15
+                };
+                
+                // ボールとグローブの距離
+                const distance = Math.sqrt(
+                    Math.pow(ballCenter.x - glovePos.x, 2) + 
+                    Math.pow(ballCenter.y - glovePos.y, 2)
+                );
+                
+                // より厳密な判定：グローブの半径18px以内でかつ適度な速度
+                if (distance < 18 && Math.abs(this.ballVelocity.x) > 1.5) {
+                    this.catchBall();
+                }
+            }
+            
+            getGlovePosition(playerNumber) {
+                if (playerNumber === 1) {
+                    // プレイヤー1の左手グローブの中心位置
+                    return { x: 58, y: 363 };
+                } else {
+                    // プレイヤー2の左手グローブの中心位置（反転しているので右側）
+                    return { x: 742, y: 363 };
+                }
+            }
+            
+            catchBall() {
+                // キャッチモーション
+                const catcher = this.currentPlayer === 1 ? this.player2 : this.player1;
+                catcher.classList.add('catching');
+                
+                this.createCatchEffect();
+                
+                // ボールを止める
+                this.ballVelocity = { x: 0, y: 0 };
+                this.isThrown = false;
+                
+                this.stats.successful++;
+                this.stats.consecutive++;
+                this.successCount.textContent = this.stats.successful;
+                
+                if (this.stats.consecutive > this.stats.best) {
+                    this.stats.best = this.stats.consecutive;
+                    this.bestScore.textContent = this.stats.best;
+                    localStorage.setItem('catchballBest', this.stats.best);
+                }
+                
+                this.currentPlayer = this.currentPlayer === 1 ? 2 : 1;
+                
+                setTimeout(() => {
+                    catcher.classList.remove('catching');
+                    this.resetBall();
+                }, 500);
+            }
+            
+            createCatchEffect() {
+                const effect = document.createElement('div');
+                effect.className = 'catch-effect';
+                effect.style.left = this.ballPosition.x + 'px';
+                effect.style.top = this.ballPosition.y + 'px';
+                
+                this.gameArea.appendChild(effect);
+                
+                setTimeout(() => {
+                    if (effect.parentNode) {
+                        effect.parentNode.removeChild(effect);
+                    }
+                }, 500);
+            }
+            
+            resetBall() {
+                this.isThrown = false;
+                this.ballVelocity = { x: 0, y: 0 };
+                
+                // すべてのクラスをリセット
+                this.player1.classList.remove('throwing', 'catching');
+                this.player2.classList.remove('throwing', 'catching');
+                
+                if (this.currentPlayer === 1) {
+                    this.ballPosition = { x: 70, y: 380 };
+                    this.player1.classList.add('has-ball');
+                    this.player2.classList.remove('has-ball');
+                } else {
+                    this.ballPosition = { x: 700, y: 380 };
+                    this.player2.classList.add('has-ball');
+                    this.player1.classList.remove('has-ball');
+                }
+                
+                this.updateBallPosition();
+            }
+            
+            updateBallPosition() {
+                this.ball.style.left = this.ballPosition.x + 'px';
+                this.ball.style.top = this.ballPosition.y + 'px';
+            }
+            
+            gameLoop() {
+                this.updateBall();
+                this.updateBallPosition();
+                requestAnimationFrame(() => this.gameLoop());
+            }
+        }
+        
+        let game;
+        
+        window.addEventListener('load', () => {
+            game = new CatchballGame();
+        });
+    </script>
+</body>
+</html>
